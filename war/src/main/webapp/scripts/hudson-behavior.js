@@ -1173,17 +1173,24 @@ function progressBarOnClick() {
   }
 }
 
-function labelAttachPreviousOnClick() {
-  var e = this.previousElementSibling;
+function findAttachPreviousInput(label) {
+  var e = label.previousElementSibling;
   while (e != null) {
     if (e.classList.contains("jenkins-radio")) {
       e = e.querySelector("input");
     }
     if (e.tagName == "INPUT") {
-      e.click();
-      break;
+      return e;
     }
     e = e.previousElementSibling;
+  }
+  return null;
+}
+
+function labelAttachPreviousOnClick() {
+  var e = findAttachPreviousInput(this);
+  if (e != null) {
+    e.click();
   }
 }
 
@@ -1954,6 +1961,31 @@ function rowvgStartEachRow(recursive, f) {
       var spanTag = document.createElement("span");
       spanTag.innerHTML = labelText;
       label.appendChild(spanTag);
+    },
+  );
+
+  // Run after label.js-checkbox-label-empty (priority 1000) so checkboxes
+  // inheriting their label from <f:entry> also receive an accessible name.
+  Behaviour.specify(
+    "LABEL.attach-previous",
+    "label-attach-previous-accessible-name",
+    1001,
+    function (label) {
+      var input = findAttachPreviousInput(label);
+      if (
+        input == null ||
+        input.type !== "checkbox" ||
+        input.hasAttribute("aria-label") ||
+        input.hasAttribute("aria-labelledby") ||
+        (input.labels && input.labels.length > 0)
+      ) {
+        return;
+      }
+
+      var labelText = label.textContent.replace(/\s+/g, " ").trim();
+      if (labelText) {
+        input.setAttribute("aria-label", labelText);
+      }
     },
   );
 })();
